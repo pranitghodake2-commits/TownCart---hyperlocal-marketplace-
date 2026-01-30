@@ -21,12 +21,16 @@ class ProductModel:
         """Get the products collection from MongoDB."""
         return mongo.db[ProductModel.collection_name]
     
+    # Clothing-specific: valid sizes
+    SIZES = ['S', 'M', 'L', 'XL', 'XXL']
+
     @staticmethod
-    def create_product(shop_id, name, image, original_price, bargain_min, 
-                       bargain_max, max_attempts=3, discount_percent=5):
+    def create_product(shop_id, name, image, original_price, bargain_min,
+                       bargain_max, max_attempts=3, discount_percent=5,
+                       sizes=None, material=None):
         """
         Create a new product.
-        
+
         Args:
             shop_id: The shop's ID this product belongs to
             name: Product name
@@ -36,12 +40,14 @@ class ProductModel:
             bargain_max: Maximum acceptable bargain price
             max_attempts: Maximum bargaining attempts allowed
             discount_percent: Discount percentage after bargain fails
-        
+            sizes: Optional list of sizes (Clothing only): S, M, L, XL, XXL
+            material: Optional material string (Clothing only)
+
         Returns:
             dict: Created product document
         """
         collection = ProductModel.get_collection()
-        
+
         product_doc = {
             'shop_id': ObjectId(shop_id),
             'name': name,
@@ -51,15 +57,19 @@ class ProductModel:
             'bargain_max': float(bargain_max),
             'max_attempts': int(max_attempts),
             'discount_percent': float(discount_percent),
-            'is_locked': False,  # Whether product is currently price-locked
-            'locked_by': None,  # User ID who locked the price
+            'is_locked': False,
+            'locked_by': None,
             'is_active': True,
             'created_at': datetime.utcnow()
         }
-        
+        if sizes is not None:
+            product_doc['sizes'] = list(sizes)
+        if material is not None:
+            product_doc['material'] = str(material).strip()
+
         result = collection.insert_one(product_doc)
         product_doc['_id'] = result.inserted_id
-        
+
         return product_doc
     
     @staticmethod
@@ -133,7 +143,7 @@ class ProductModel:
         if not product:
             return None
         
-        return {
+        out = {
             'id': str(product['_id']),
             'shop_id': str(product['shop_id']),
             'name': product['name'],
@@ -148,3 +158,8 @@ class ProductModel:
             'is_active': product.get('is_active', True),
             'created_at': product['created_at'].isoformat() if product.get('created_at') else None
         }
+        if product.get('sizes') is not None:
+            out['sizes'] = product['sizes']
+        if product.get('material') is not None:
+            out['material'] = product['material']
+        return out

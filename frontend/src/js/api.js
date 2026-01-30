@@ -223,16 +223,19 @@ export async function getBargainStatus(productId) {
     return apiRequest(`/bargain/status/${productId}`);
 }
 
-export async function submitBargainAttempt(productId, offeredPrice) {
+export async function submitBargainAttempt(productId, offeredPrice, selectedSize = null) {
+    const body = { product_id: productId, offered_price: offeredPrice };
+    if (selectedSize != null) body.selected_size = selectedSize;
     return apiRequest('/bargain/attempt', {
         method: 'POST',
-        body: JSON.stringify({ product_id: productId, offered_price: offeredPrice })
+        body: JSON.stringify(body)
     });
 }
 
-export async function lockPrice(productId, lockType, price = null) {
+export async function lockPrice(productId, lockType, price = null, selectedSize = null) {
     const body = { product_id: productId, lock_type: lockType };
     if (price !== null) body.price = price;
+    if (selectedSize != null) body.selected_size = selectedSize;
 
     return apiRequest('/bargain/lock', {
         method: 'POST',

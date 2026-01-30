@@ -19,7 +19,8 @@ export default defineConfig({
         orders: resolve(__dirname, 'pages/orders.html'),
         notifications: resolve(__dirname, 'pages/notifications.html'),
         createShop: resolve(__dirname, 'pages/create-shop.html'),
-        myLocks: resolve(__dirname, 'pages/my-locks.html')
+        myLocks: resolve(__dirname, 'pages/my-locks.html'),
+        faq: resolve(__dirname, 'pages/faq.html')
       }
     }
   },

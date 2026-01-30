@@ -46,6 +46,25 @@
                     <h1 id="product-name" class="text-3xl font-bold text-gray-900 mb-2"></h1>
                     <a id="shop-link" href="#" class="text-primary-600 hover:text-primary-700 mb-4 inline-block"></a>
                     
+                    <!-- Clothing: Sizes & Material -->
+                    <div id="clothing-details" class="mb-4 hidden">
+                        <div id="clothing-sizes-row" class="mb-2">
+                            <span class="text-sm font-medium text-gray-700">Available sizes:</span>
+                            <span id="clothing-sizes" class="ml-2 text-gray-600"></span>
+                        </div>
+                        <div id="clothing-material-row" class="mb-2">
+                            <span class="text-sm font-medium text-gray-700">Material:</span>
+                            <span id="clothing-material" class="ml-2 text-gray-600"></span>
+                        </div>
+                        <div id="size-selector-row" class="mt-3">
+                            <label class="label block mb-1">Select your size <span class="text-red-500">*</span></label>
+                            <div id="size-selector" class="flex flex-wrap gap-2">
+                                <!-- Size buttons injected here -->
+                            </div>
+                            <p id="size-required-hint" class="text-sm text-amber-600 mt-1 hidden">Please select a size before bargain, lock or order.</p>
+                        </div>
+                    </div>
+
                     <!-- Price Display -->
                     <div class="bg-gray-100 rounded-lg p-4 mb-6">
                         <div class="flex items-baseline space-x-3">
@@ -138,6 +157,7 @@
         let productData = null;
         let bargainStatus = null;
         let shopData = null;
+        let selectedSize = null;  // Required for Clothing before bargain/lock/order
 
         // Check authentication
         if (!requireAuth()) {
@@ -183,6 +203,31 @@
                 document.getElementById('back-link').href = `/pages/shop.html?id=${shopData.id}`;
                 document.getElementById('original-price').textContent = `₹${productData.original_price}`;
                 document.getElementById('accept-price-value').textContent = productData.original_price;
+
+                // Clothing: show sizes, material, and size selector
+                if (shopData.domain === 'Clothing' && productData.sizes && productData.sizes.length) {
+                    document.getElementById('clothing-details').classList.remove('hidden');
+                    document.getElementById('clothing-sizes').textContent = productData.sizes.join(', ');
+                    document.getElementById('clothing-material').textContent = productData.material || '—';
+                    const container = document.getElementById('size-selector');
+                    container.innerHTML = productData.sizes.map(s => `
+                        <button type="button" data-size="${s}" class="size-btn px-4 py-2 rounded-lg border-2 border-gray-300 hover:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500 transition-colors">
+                            ${s}
+                        </button>
+                    `).join('');
+                    container.querySelectorAll('.size-btn').forEach(btn => {
+                        btn.addEventListener('click', () => {
+                            container.querySelectorAll('.size-btn').forEach(b => {
+                                b.classList.remove('border-primary-600', 'bg-primary-50');
+                                b.classList.add('border-gray-300');
+                            });
+                            btn.classList.add('border-primary-600', 'bg-primary-50');
+                            btn.classList.remove('border-gray-300');
+                            selectedSize = btn.dataset.size;
+                            document.getElementById('size-required-hint').classList.add('hidden');
+                        });
+                    });
+                }
 
                 // Update UI based on bargain status
                 updateUI();
@@ -274,14 +319,24 @@
             `).join('');
         }
 
+        function requireSizeForAction() {
+            const isClothing = shopData && shopData.domain === 'Clothing' && productData.sizes && productData.sizes.length;
+            if (isClothing && !selectedSize) {
+                document.getElementById('size-required-hint').classList.remove('hidden');
+                return false;
+            }
+            return true;
+        }
+
         // Handle accept original price
         window.handleAcceptPrice = async function() {
+            if (!requireSizeForAction()) return;
             const btn = document.getElementById('btn-accept');
             btn.disabled = true;
             btn.textContent = 'Processing...';
 
             try {
-                await lockPrice(productData.id, 'original');
+                await lockPrice(productData.id, 'original', null, selectedSize);
                 window.TownCart.showToast('Price locked successfully!', 'success');
                 
                 // Reload to update UI
@@ -295,6 +350,7 @@
 
         // Handle bargain attempt
         window.handleBargain = async function() {
+            if (!requireSizeForAction()) return;
             const input = document.getElementById('bargain-input');
             const btn = document.getElementById('btn-bargain');
             const offeredPrice = parseFloat(input.value);
@@ -308,7 +364,7 @@
             btn.textContent = 'Submitting...';
 
             try {
-                const result = await submitBargainAttempt(productData.id, offeredPrice);
+                const result = await submitBargainAttempt(productData.id, offeredPrice, selectedSize);
                 
                 if (result.is_valid) {
                     window.TownCart.showToast('Your price was accepted!', 'success');
@@ -330,6 +386,7 @@
 
         // Handle lock price
         window.handleLockPrice = async function(lockType) {
+            if (!requireSizeForAction()) return;
             const btnId = lockType === 'bargain' ? 'btn-lock-bargain' : 'btn-lock-discount';
             const btn = document.getElementById(btnId);
             
@@ -337,7 +394,7 @@
             btn.textContent = 'Locking...';
 
             try {
-                await lockPrice(productData.id, lockType);
+                await lockPrice(productData.id, lockType, null, selectedSize);
                 window.TownCart.showToast('Price locked successfully!', 'success');
                 
                 // Redirect to my locks

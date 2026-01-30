@@ -13,6 +13,28 @@ from app.services.bargain_service import BargainService
 
 bargain_bp = Blueprint('bargain', __name__)
 
+CLOTHING_DOMAIN = 'Clothing'
+
+
+def _is_clothing_product(product):
+    """True if product belongs to a Clothing shop."""
+    if not product:
+        return False
+    shop = ShopModel.find_by_id(product['shop_id'])
+    return shop and shop.get('domain') == CLOTHING_DOMAIN
+
+
+def _require_clothing_size(product, selected_size):
+    """Validate selected_size for Clothing products. Returns (ok, error_message)."""
+    if not _is_clothing_product(product):
+        return True, None
+    if not selected_size or not str(selected_size).strip():
+        return False, 'Please select a size before continuing'
+    sizes = product.get('sizes') or []
+    if str(selected_size).strip() not in sizes:
+        return False, 'Selected size is not available for this product'
+    return True, None
+
 
 @bargain_bp.route('/status/<product_id>', methods=['GET'])
 @jwt_required()
@@ -113,15 +135,21 @@ def submit_bargain_attempt():
     # Validate input
     if not data.get('product_id') or data.get('offered_price') is None:
         return jsonify({'error': 'product_id and offered_price are required'}), 400
-    
+
     product_id = data['product_id']
     offered_price = float(data['offered_price'])
-    
+    selected_size = data.get('selected_size')
+
     product = ProductModel.find_by_id(product_id)
-    
+
     if not product:
         return jsonify({'error': 'Product not found'}), 404
-    
+
+    # Clothing: require selected size before bargain
+    ok, err = _require_clothing_size(product, selected_size)
+    if not ok:
+        return jsonify({'error': err}), 400
+
     # Check if product is locked by another user
     active_lock = PriceLockModel.find_active_lock(product_id)
     if active_lock and str(active_lock['user_id']) != user_id:
@@ -197,18 +225,24 @@ def lock_price():
     # Validate input
     if not data.get('product_id') or not data.get('lock_type'):
         return jsonify({'error': 'product_id and lock_type are required'}), 400
-    
+
     product_id = data['product_id']
     lock_type = data['lock_type']
-    
+    selected_size = data.get('selected_size')
+
     if lock_type not in ['original', 'bargain', 'discount']:
         return jsonify({'error': 'Invalid lock_type'}), 400
-    
+
     product = ProductModel.find_by_id(product_id)
-    
+
     if not product:
         return jsonify({'error': 'Product not found'}), 404
-    
+
+    # Clothing: require selected size before lock
+    ok, err = _require_clothing_size(product, selected_size)
+    if not ok:
+        return jsonify({'error': err}), 400
+
     # Check if product is already locked
     active_lock = PriceLockModel.find_active_lock(product_id)
     if active_lock:
@@ -236,12 +270,14 @@ def lock_price():
             return jsonify({'error': 'Discount not available. Complete bargaining first.'}), 400
         locked_price = product['original_price'] * (1 - product['discount_percent'] / 100)
     
-    # Create the lock
+    # Create the lock (store selected_size for clothing orders)
+    selected_size_val = str(selected_size).strip() if selected_size else None
     lock = PriceLockModel.create_lock(
         product_id=product_id,
         user_id=user_id,
         locked_price=locked_price,
-        lock_type=lock_type
+        lock_type=lock_type,
+        selected_size=selected_size_val
     )
     
     # Update product lock status

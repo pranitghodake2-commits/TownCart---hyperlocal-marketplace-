@@ -23,24 +23,24 @@ class PriceLockModel:
         return mongo.db[PriceLockModel.collection_name]
     
     @staticmethod
-    def create_lock(product_id, user_id, locked_price, lock_type='bargain'):
+    def create_lock(product_id, user_id, locked_price, lock_type='bargain', selected_size=None):
         """
         Create a new price lock.
-        
+
         Args:
             product_id: The product being locked
             user_id: The user locking the price
             locked_price: The agreed upon price
             lock_type: 'original', 'bargain', or 'discount'
-        
+            selected_size: Selected size for clothing products (e.g. S, M, L)
+
         Returns:
             dict: Created lock document
         """
         collection = PriceLockModel.get_collection()
-        
-        # Calculate expiry time
+
         expires_at = datetime.utcnow() + timedelta(minutes=Config.PRICE_LOCK_DURATION_MINUTES)
-        
+
         lock_doc = {
             'product_id': ObjectId(product_id),
             'user_id': ObjectId(user_id),
@@ -48,13 +48,15 @@ class PriceLockModel:
             'lock_type': lock_type,
             'expires_at': expires_at,
             'is_active': True,
-            'is_converted': False,  # Whether this lock was converted to an order
+            'is_converted': False,
             'created_at': datetime.utcnow()
         }
-        
+        if selected_size is not None:
+            lock_doc['selected_size'] = str(selected_size).strip()
+
         result = collection.insert_one(lock_doc)
         lock_doc['_id'] = result.inserted_id
-        
+
         return lock_doc
     
     @staticmethod
@@ -156,7 +158,7 @@ class PriceLockModel:
         if not lock:
             return None
         
-        return {
+        out = {
             'id': str(lock['_id']),
             'product_id': str(lock['product_id']),
             'user_id': str(lock['user_id']),
@@ -167,3 +169,6 @@ class PriceLockModel:
             'is_converted': lock.get('is_converted', False),
             'created_at': lock['created_at'].isoformat() if lock.get('created_at') else None
         }
+        if lock.get('selected_size') is not None:
+            out['selected_size'] = lock['selected_size']
+        return out

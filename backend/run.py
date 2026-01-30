@@ -1,7 +1,23 @@
-"""
-TownCart Application Entry Point.
-Run this file to start the Flask development server.
-"""
+import os
+from dotenv import load_dotenv
+
+# Load env and apply sandbox patch before anything else
+load_dotenv()
+if os.getenv('USE_MOCK_DB', 'False').lower() == 'true':
+    print("!!! SANDBOX MODE: ULTIMATE MONKEY-PATCHING !!!")
+    import pymongo
+    import pymongo.mongo_client
+    import flask_pymongo
+    import flask_pymongo.wrappers
+    import mongomock
+    
+    # Patch all possible targets
+    pymongo.MongoClient = mongomock.MongoClient
+    pymongo.mongo_client.MongoClient = mongomock.MongoClient
+    flask_pymongo.MongoClient = mongomock.MongoClient
+    flask_pymongo.wrappers.MongoClient = mongomock.MongoClient
+    
+    print("All MongoClient references patched to mongomock.")
 
 from app import create_app, socketio
 
@@ -53,9 +69,9 @@ if __name__ == '__main__':
     |                                                 |
     ===================================================
     
-    Server starting at http://localhost:5001
-    API Health Check: http://localhost:5001/api/health
+    Server starting at http://localhost:5555
+    API Health Check: http://localhost:5555/api/health
     """)
     
-    # Run with Socket.IO support
-    socketio.run(app, debug=True, host='127.0.0.1', port=5555)
+    # Run with Socket.IO support (reloader disabled for Sandbox Mode stability)
+    socketio.run(app, debug=True, host='127.0.0.1', port=5555, allow_unsafe_werkzeug=True, use_reloader=False)

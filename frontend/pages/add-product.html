@@ -102,6 +102,51 @@
                     </div>
                 </div>
 
+                <!-- Clothing: Sizes & Material (only when shop domain is Clothing) -->
+                <div id="clothing-fields" class="bg-gray-50 rounded-lg p-4 border border-gray-200 hidden">
+                    <h3 class="font-medium mb-3">👕 Clothing Details</h3>
+                    <div class="mb-4">
+                        <label class="label block mb-2">Available Sizes</label>
+                        <div class="flex flex-wrap gap-3">
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="sizes" value="S" class="rounded border-gray-300">
+                                <span class="ml-2">S</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="sizes" value="M" class="rounded border-gray-300">
+                                <span class="ml-2">M</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="sizes" value="L" class="rounded border-gray-300">
+                                <span class="ml-2">L</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="sizes" value="XL" class="rounded border-gray-300">
+                                <span class="ml-2">XL</span>
+                            </label>
+                            <label class="inline-flex items-center">
+                                <input type="checkbox" name="sizes" value="XXL" class="rounded border-gray-300">
+                                <span class="ml-2">XXL</span>
+                            </label>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Select at least one size</p>
+                    </div>
+                    <div>
+                        <label for="material" class="label">Material</label>
+                        <select id="material" name="material" class="input">
+                            <option value="">Select material</option>
+                            <option value="Cotton">Cotton</option>
+                            <option value="Polyester">Polyester</option>
+                            <option value="Silk">Silk</option>
+                            <option value="Denim">Denim</option>
+                            <option value="Wool">Wool</option>
+                            <option value="Linen">Linen</option>
+                            <option value="Mixed">Mixed</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+
                 <!-- Price Summary Preview -->
                 <div id="price-preview" class="bg-blue-50 rounded-lg p-4 border border-blue-200 hidden">
                     <h3 class="font-medium text-blue-800 mb-2">📊 Price Preview</h3>
@@ -144,7 +189,21 @@
             }
         }
 
+        let shopData = null;
+
         async function initPage() {
+            shopData = await getMyShop();
+            if (!shopData || !shopData.shop) {
+                window.location.href = '/pages/shopkeeper-dashboard.html';
+                return;
+            }
+            shopData = shopData.shop;
+
+            // Show Clothing fields only when shop domain is Clothing
+            if (shopData.domain === 'Clothing') {
+                document.getElementById('clothing-fields').classList.remove('hidden');
+            }
+
             // Check for edit mode
             const urlParams = new URLSearchParams(window.location.search);
             productId = urlParams.get('edit');
@@ -173,6 +232,18 @@
 
                 if (product.image) {
                     document.getElementById('image-preview').src = `/api/products/image/${product.image}`;
+                }
+
+                // Clothing: restore sizes and material
+                if (product.sizes && product.sizes.length) {
+                    product.sizes.forEach(s => {
+                        const cb = document.querySelector(`input[name="sizes"][value="${s}"]`);
+                        if (cb) cb.checked = true;
+                    });
+                }
+                if (product.material) {
+                    const sel = document.getElementById('material');
+                    if (sel) sel.value = product.material;
                 }
 
                 updatePricePreview();
@@ -243,6 +314,22 @@
                 return;
             }
 
+            // Clothing: validate at least one size and material
+            if (shopData && shopData.domain === 'Clothing') {
+                const sizesChecked = form.querySelectorAll('input[name="sizes"]:checked');
+                const materialVal = form.querySelector('#material').value;
+                if (!sizesChecked.length) {
+                    errorDiv.textContent = 'Please select at least one size for clothing products';
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+                if (!materialVal) {
+                    errorDiv.textContent = 'Please select a material for clothing products';
+                    errorDiv.classList.remove('hidden');
+                    return;
+                }
+            }
+
             // Create FormData
             const formData = new FormData();
             formData.append('name', form.querySelector('#name').value);
@@ -251,6 +338,14 @@
             formData.append('bargain_max', max);
             formData.append('max_attempts', form.querySelector('#max_attempts').value);
             formData.append('discount_percent', form.querySelector('#discount_percent').value);
+
+            // Clothing: append sizes and material
+            if (shopData && shopData.domain === 'Clothing') {
+                form.querySelectorAll('input[name="sizes"]:checked').forEach(cb => {
+                    formData.append('sizes', cb.value);
+                });
+                formData.append('material', form.querySelector('#material').value);
+            }
 
             const imageFile = form.querySelector('#image').files[0];
             if (imageFile) {

@@ -56,9 +56,12 @@ def create_order():
     product = ProductModel.find_by_id(lock['product_id'])
     if not product:
         return jsonify({'error': 'Product not found'}), 404
-    
+
     shop = ShopModel.find_by_id(product['shop_id'])
-    
+
+    # Use selected_size from lock (for clothing)
+    selected_size = lock.get('selected_size')
+
     # Create the order
     order = OrderModel.create_order(
         user_id=user_id,
@@ -67,7 +70,8 @@ def create_order():
         final_price=lock['locked_price'],
         delivery_type=data['delivery_type'],
         lock_id=str(lock['_id']),
-        quantity=int(data.get('quantity', 1))
+        quantity=int(data.get('quantity', 1)),
+        selected_size=selected_size
     )
     
     # Mark the lock as converted

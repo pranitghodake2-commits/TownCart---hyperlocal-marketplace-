@@ -34,11 +34,11 @@ class OrderModel:
         return mongo.db[OrderModel.collection_name]
     
     @staticmethod
-    def create_order(user_id, shop_id, product_id, final_price, delivery_type, 
-                     lock_id=None, quantity=1):
+    def create_order(user_id, shop_id, product_id, final_price, delivery_type,
+                     lock_id=None, quantity=1, selected_size=None):
         """
         Create a new order.
-        
+
         Args:
             user_id: The customer's ID
             shop_id: The shop's ID
@@ -47,12 +47,13 @@ class OrderModel:
             delivery_type: 'pickup' or 'delivery'
             lock_id: Associated price lock ID
             quantity: Number of items
-        
+            selected_size: Selected size for clothing products (e.g. S, M, L)
+
         Returns:
             dict: Created order document
         """
         collection = OrderModel.get_collection()
-        
+
         order_doc = {
             'user_id': ObjectId(user_id),
             'shop_id': ObjectId(shop_id),
@@ -66,10 +67,12 @@ class OrderModel:
             'created_at': datetime.utcnow(),
             'updated_at': datetime.utcnow()
         }
-        
+        if selected_size is not None:
+            order_doc['selected_size'] = str(selected_size).strip()
+
         result = collection.insert_one(order_doc)
         order_doc['_id'] = result.inserted_id
-        
+
         return order_doc
     
     @staticmethod
@@ -127,7 +130,7 @@ class OrderModel:
         if not order:
             return None
         
-        return {
+        out = {
             'id': str(order['_id']),
             'user_id': str(order['user_id']),
             'shop_id': str(order['shop_id']),
@@ -141,3 +144,6 @@ class OrderModel:
             'created_at': order['created_at'].isoformat() if order.get('created_at') else None,
             'updated_at': order['updated_at'].isoformat() if order.get('updated_at') else None
         }
+        if order.get('selected_size') is not None:
+            out['selected_size'] = order['selected_size']
+        return out

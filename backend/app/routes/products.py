@@ -14,6 +14,9 @@ from app.config import Config
 
 products_bp = Blueprint('products', __name__)
 
+CLOTHING_DOMAIN = 'Clothing'
+VALID_SIZES = set(ProductModel.SIZES)
+
 
 def allowed_file(filename):
     """Check if file extension is allowed."""
@@ -106,7 +109,23 @@ def create_product():
     
     if bargain_max > original_price:
         return jsonify({'error': 'bargain_max cannot be greater than original_price'}), 400
-    
+
+    # Clothing: require at least one size and material
+    sizes = None
+    material = None
+    if shop['domain'] == CLOTHING_DOMAIN:
+        sizes_raw = request.form.getlist('sizes') or request.form.get('sizes')
+        if isinstance(sizes_raw, str):
+            sizes_raw = [s.strip() for s in sizes_raw.split(',') if s.strip()]
+        sizes = [s for s in sizes_raw if s in VALID_SIZES] if sizes_raw else []
+        if not sizes:
+            return jsonify({
+                'error': 'Clothing products must have at least one size (S, M, L, XL, XXL)'
+            }), 400
+        material = (request.form.get('material') or '').strip()
+        if not material:
+            return jsonify({'error': 'Clothing products must have a material'}), 400
+
     # Handle image upload
     image_filename = None
     if 'image' in request.files:
@@ -120,16 +139,21 @@ def create_product():
             image_filename = filename
     
     # Create product
-    product = ProductModel.create_product(
-        shop_id=str(shop['_id']),
-        name=request.form['name'],
-        image=image_filename,
-        original_price=original_price,
-        bargain_min=bargain_min,
-        bargain_max=bargain_max,
-        max_attempts=int(request.form.get('max_attempts', 3)),
-        discount_percent=float(request.form.get('discount_percent', 5))
-    )
+    create_kw = {
+        'shop_id': str(shop['_id']),
+        'name': request.form['name'],
+        'image': image_filename,
+        'original_price': original_price,
+        'bargain_min': bargain_min,
+        'bargain_max': bargain_max,
+        'max_attempts': int(request.form.get('max_attempts', 3)),
+        'discount_percent': float(request.form.get('discount_percent', 5)),
+    }
+    if sizes is not None:
+        create_kw['sizes'] = sizes
+    if material is not None:
+        create_kw['material'] = material
+    product = ProductModel.create_product(**create_kw)
     
     return jsonify({
         'message': 'Product created successfully',
@@ -157,11 +181,11 @@ def update_product(product_id):
     
     # Get update data
     update_data = {}
-    
+
     # Handle form data
-    allowed_fields = ['name', 'original_price', 'bargain_min', 'bargain_max', 
+    allowed_fields = ['name', 'original_price', 'bargain_min', 'bargain_max',
                       'max_attempts', 'discount_percent']
-    
+
     for field in allowed_fields:
         if request.form.get(field):
             if field in ['original_price', 'bargain_min', 'bargain_max', 'discount_percent']:
@@ -170,7 +194,26 @@ def update_product(product_id):
                 update_data[field] = int(request.form[field])
             else:
                 update_data[field] = request.form[field]
-    
+
+    # Clothing: allow updating sizes and material
+    if shop['domain'] == CLOTHING_DOMAIN:
+        sizes_raw = request.form.getlist('sizes') or request.form.get('sizes')
+        if sizes_raw is not None:
+            if isinstance(sizes_raw, str):
+                sizes_raw = [s.strip() for s in sizes_raw.split(',') if s.strip()]
+            sizes = [s for s in sizes_raw if s in VALID_SIZES] if sizes_raw else []
+            if not sizes:
+                return jsonify({
+                    'error': 'Clothing products must have at least one size (S, M, L, XL, XXL)'
+                }), 400
+            update_data['sizes'] = sizes
+        material_val = request.form.get('material')
+        if material_val is not None:
+            material_val = material_val.strip()
+            if not material_val:
+                return jsonify({'error': 'Clothing products must have a material'}), 400
+            update_data['material'] = material_val
+
     # Handle image upload
     if 'image' in request.files:
         file = request.files['image']

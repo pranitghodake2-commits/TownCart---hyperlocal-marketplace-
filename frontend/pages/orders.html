@@ -183,6 +183,7 @@
                                 <div class="mt-2 flex flex-wrap items-center gap-4 text-sm text-gray-600">
                                     <span class="font-medium text-gray-900">₹${order.final_price}</span>
                                     <span>Qty: ${order.quantity}</span>
+                                    ${order.selected_size ? `<span>Size: <strong>${order.selected_size}</strong></span>` : ''}
                                     <span>${order.delivery_type === 'pickup' ? '🏪 Pickup' : '🚚 Delivery'}</span>
                                     <span>${window.TownCart.formatDateTime(order.created_at)}</span>
                                 </div>

@@ -3,21 +3,36 @@ TownCart Flask Application Factory
 This module initializes and configures the Flask application.
 """
 
+import os
+from dotenv import load_dotenv
+
+# Load environment variables early
+load_dotenv()
+
+# Determine if we should use Sandbox Mode (Mock DB)
+USE_MOCK_DB = os.getenv('USE_MOCK_DB', 'False').lower() == 'true'
+
+if USE_MOCK_DB:
+    print("!!! ENABLING SANDBOX MODE (MOCK DATABASE) !!!")
+    try:
+        import pymongo
+        import mongomock
+        # Monkey-patch MongoClient to use mongomock
+        pymongo.MongoClient = mongomock.MongoClient
+        print("Mocking Successful: pymongo.MongoClient is now mongomock.MongoClient")
+    except ImportError:
+        print("ERROR: mongomock or pymongo not found. Running without mock.")
+
 from flask import Flask, jsonify
 from flask_pymongo import PyMongo
 from flask_jwt_extended import JWTManager
 from flask_cors import CORS
 from flask_socketio import SocketIO
-from dotenv import load_dotenv
-import os
-
-# Load environment variables
-load_dotenv()
 
 # Initialize extensions
 mongo = PyMongo()
 jwt = JWTManager()
-socketio = SocketIO(async_mode='threading')  # Use threading mode for Python 3.13 compatibility
+socketio = SocketIO(async_mode='threading')
 
 
 def create_app():
@@ -78,4 +93,9 @@ def create_app():
         app.logger.error(f'Unhandled exception: {str(e)}')
         return jsonify({'error': f'Server error: {str(e)}'}), 500
     
+    if USE_MOCK_DB:
+        from app.utils.sandbox_seed import seed_sandbox_data
+        with app.app_context():
+            seed_sandbox_data()
+            
     return app

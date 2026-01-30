@@ -157,6 +157,7 @@ export function updateNavigation() {
                 Notifications
                 <span id="notification-badge" class="notification-badge hidden">0</span>
             </a>
+            <a href="/pages/faq.html" class="nav-link">FAQ</a>
             <span class="text-gray-400">|</span>
             <span class="text-gray-600">${user.name}</span>
             <button onclick="window.handleLogout()" class="btn-secondary text-sm">Logout</button>
@@ -166,6 +167,7 @@ export function updateNavigation() {
         window.handleLogout = handleLogout;
     } else {
         navLinks.innerHTML = `
+            <a href="/pages/faq.html" class="nav-link">FAQ</a>
             <a href="/pages/login.html" class="btn-secondary">Login</a>
             <a href="/pages/register.html" class="btn-primary">Register</a>
         `;

@@ -150,6 +150,7 @@
                                             ${lock.lock_type === 'original' ? 'Original' : 
                                               lock.lock_type === 'bargain' ? 'Bargained' : 'Discounted'}
                                         </span>
+                                        ${lock.selected_size ? `<span class="text-sm text-gray-600">Size: <strong>${lock.selected_size}</strong></span>` : ''}
                                     </div>
 
                                     <div class="mt-2 ${isExpiring ? 'text-red-600 font-medium' : 'text-gray-500'} text-sm">

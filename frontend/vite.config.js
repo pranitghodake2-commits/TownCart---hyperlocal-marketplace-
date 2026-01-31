@@ -20,7 +20,8 @@ export default defineConfig({
         notifications: resolve(__dirname, 'pages/notifications.html'),
         createShop: resolve(__dirname, 'pages/create-shop.html'),
         myLocks: resolve(__dirname, 'pages/my-locks.html'),
-        faq: resolve(__dirname, 'pages/faq.html')
+        faq: resolve(__dirname, 'pages/faq.html'),
+        aiAdvisor: resolve(__dirname, 'pages/ai-advisor.html')
       }
     }
   },

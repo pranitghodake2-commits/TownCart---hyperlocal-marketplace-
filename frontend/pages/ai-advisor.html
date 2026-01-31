@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TownCart AI Business Advisor - Growing Thai Businesses</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="/src/css/style.css">
+    <style>
+        .chat-container {
+            display: flex;
+            flex-direction: column;
+            height: 600px;
+            max-height: 90vh;
+        }
+        
+        .chat-messages {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            background-color: #f9fafb;
+        }
+        
+        .message {
+            display: flex;
+            margin-bottom: 1rem;
+            animation: slideIn 0.3s ease-in-out;
+        }
+        
+        .message.user {
+            justify-content: flex-end;
+        }
+        
+        .message.ai {
+            justify-content: flex-start;
+        }
+        
+        .message-content {
+            max-width: 70%;
+            padding: 0.75rem 1rem;
+            border-radius: 0.5rem;
+            word-wrap: break-word;
+            line-height: 1.5;
+        }
+        
+        .message.user .message-content {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .message.ai .message-content {
+            background-color: #e5e7eb;
+            color: #1f2937;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .loading {
+            display: flex;
+            gap: 4px;
+            padding: 0.75rem 1rem;
+        }
+        
+        .loading span {
+            width: 8px;
+            height: 8px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            animation: bounce 1.4s infinite;
+        }
+        
+        .loading span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+        
+        .loading span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+        
+        @keyframes bounce {
+            0%, 80%, 100% {
+                transform: translateY(0);
+            }
+            40% {
+                transform: translateY(-10px);
+            }
+        }
+        
+        .quick-actions {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+        
+        .quick-action-btn {
+            padding: 0.75rem 1rem;
+            background-color: white;
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+        
+        .quick-action-btn:hover {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="../index.html" class="text-2xl font-bold text-blue-600">TownCart</a>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="../index.html" class="text-gray-600 hover:text-gray-900">Home</a>
+                    <button id="navLogout" class="text-gray-600 hover:text-gray-900">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-4xl mx-auto mt-8 px-4 pb-8">
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-lg p-6 mb-6">
+            <h1 class="text-3xl font-bold mb-2">🤖 AI Business Advisor</h1>
+            <p class="text-blue-100">Get smart suggestions to grow your Thai business on TownCart</p>
+        </div>
+
+        <!-- Main Chat Interface -->
+        <div class="bg-white rounded-lg shadow-lg mb-6">
+            <!-- Chat Box -->
+            <div class="chat-container">
+                <div class="chat-messages" id="chatMessages">
+                    <div class="mb-4">
+                        <div class="message ai">
+                            <div class="message-content">
+                                <strong>Welcome to TownCart AI Advisor! 👋</strong><br><br>
+                                I'm here to help Thai business owners grow their presence on TownCart. 
+                                I can provide suggestions on:
+                                <ul class="list-disc ml-5 mt-2">
+                                    <li><strong>Demand & Supply</strong> – insights from platform user behavior</li>
+                                    <li>Startup strategies for your domain</li>
+                                    <li>Pricing strategies</li>
+                                    <li>Seasonal campaign ideas</li>
+                                    <li>Customer retention tips</li>
+                                    <li>Growth hacks specific to Thai market</li>
+                                </ul>
+                                <br>Let's get started! Choose a quick action or ask a custom question.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="px-4 py-2 bg-gray-50 border-t">
+                    <div class="quick-actions" id="quickActions">
+                        <button class="quick-action-btn" onclick="askQuestion('What are the top tips for starting a grocery business on TownCart?')">
+                            📦 Grocery Tips
+                        </button>
+                        <button class="quick-action-btn" onclick="askQuestion('Give me seasonal campaign ideas for my clothing shop during Songkran')">
+                            👕 Seasonal Ideas
+                        </button>
+                        <button class="quick-action-btn" onclick="askQuestion('What pricing strategy should I use to be competitive?')">
+                            💰 Pricing Strategy
+                        </button>
+                        <button class="quick-action-btn" onclick="askQuestion('How can I retain more customers using TownCart features?')">
+                            👥 Retention Tips
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Input Area -->
+                <div class="border-t p-4 flex gap-2">
+                    <input 
+                        type="text" 
+                        id="chatInput" 
+                        placeholder="Ask me anything about growing your business..."
+                        class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        onkeypress="handleKeyPress(event)"
+                    >
+                    <button 
+                        onclick="sendMessage()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition"
+                    >
+                        Send
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advanced Options -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-bold mb-4">Advanced Options</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <!-- Business Domain -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product Domain</label>
+                    <select id="businessDomain" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Select Domain</option>
+                        <option value="Grocery">Grocery</option>
+                        <option value="Clothing">Clothing & Fashion</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Food & Beverage">Food & Beverage</option>
+                        <option value="Beauty">Beauty & Personal Care</option>
+                        <option value="Home">Home & Living</option>
+                        <option value="Sports">Sports & Fitness</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Experience Level -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Experience Level</label>
+                    <select id="experienceLevel" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="">Select Level</option>
+                        <option value="Beginner">Beginner (First time)</option>
+                        <option value="Intermediate">Intermediate (1-2 years)</option>
+                        <option value="Advanced">Advanced (3+ years)</option>
+                    </select>
+                </div>
+
+                <!-- Shop Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Your Shop Name</label>
+                    <input 
+                        type="text" 
+                        id="shopName" 
+                        placeholder="Enter your shop name"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    >
+                </div>
+
+                <!-- Current Challenges -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Current Challenge</label>
+                    <input 
+                        type="text" 
+                        id="currentChallenge" 
+                        placeholder="e.g., Low traffic, High competition"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg"
+                    >
+                </div>
+            </div>
+
+            <!-- Quick Requests -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+                <button 
+                    onclick="getDemandSupplyInsights()"
+                    class="bg-cyan-600 hover:bg-cyan-700 text-white py-2 px-4 rounded-lg transition"
+                >
+                    📊 Demand & Supply Insights
+                </button>
+                <button 
+                    onclick="getStartupTips()"
+                    class="bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-lg transition"
+                >
+                    📚 Get Startup Tips
+                </button>
+                <button 
+                    onclick="getSeasonalCampaigns()"
+                    class="bg-orange-600 hover:bg-orange-700 text-white py-2 px-4 rounded-lg transition"
+                >
+                    🎉 Seasonal Campaigns
+                </button>
+                <button 
+                    onclick="getPricingStrategy()"
+                    class="bg-purple-600 hover:bg-purple-700 text-white py-2 px-4 rounded-lg transition"
+                >
+                    💵 Pricing Strategy
+                </button>
+                <button 
+                    onclick="getRetentionTips()"
+                    class="bg-pink-600 hover:bg-pink-700 text-white py-2 px-4 rounded-lg transition"
+                >
+                    💝 Retention Tips
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/src/js/chatbot.js"></script>
+</body>
+</html>

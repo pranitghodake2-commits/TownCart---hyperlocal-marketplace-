@@ -65,6 +65,7 @@ def create_app():
     from app.routes.bargain import bargain_bp
     from app.routes.orders import orders_bp
     from app.routes.notifications import notifications_bp
+    from app.routes.chatbot import chatbot_bp
     
     app.register_blueprint(auth_bp, url_prefix='/api/auth')
     app.register_blueprint(shops_bp, url_prefix='/api/shops')
@@ -72,6 +73,7 @@ def create_app():
     app.register_blueprint(bargain_bp, url_prefix='/api/bargain')
     app.register_blueprint(orders_bp, url_prefix='/api/orders')
     app.register_blueprint(notifications_bp, url_prefix='/api/notifications')
+    app.register_blueprint(chatbot_bp)
     
     # Health check route
     @app.route('/api/health')
